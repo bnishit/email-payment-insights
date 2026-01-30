@@ -1,0 +1,67 @@
+# Custom Payment Rules
+# Add your own payment provider rules here
+#
+# Each rule should have:
+#   name: Display name for the provider
+#   sender_patterns: List of domain patterns to match sender email
+#   subject_patterns: Regex patterns to match subject (use capture groups for amount)
+#   amount_patterns: Regex patterns to extract amount
+#   amount_source: Where to look for amount ('subject', 'body', 'html')
+#   merchant_from: Where to get merchant ('subject', 'body', 'sender', 'fixed')
+#   merchant_patterns: Regex patterns to extract merchant (optional)
+#   merchant_value: Fixed merchant name if merchant_from is 'fixed'
+#   status_patterns: Dict with 'success' and 'failed' regex patterns (optional)
+#   status: Fixed status if no pattern matching needed
+#   priority: Lower = higher priority (default 0)
+
+# Example: Custom bank
+# my_bank:
+#   name: "My Custom Bank"
+#   sender_patterns:
+#     - "mybank.com"
+#     - "alerts.mybank.com"
+#   subject_patterns:
+#     - "Transaction Alert.*₹([\\d,]+)"
+#     - "₹([\\d,]+).*debited"
+#   amount_patterns:
+#     - "₹\\s*([\\d,]+(?:\\.\\d{2})?)"
+#   amount_source: subject
+#   merchant_from: body
+#   merchant_patterns:
+#     - "(?:to|at)\\s+([A-Za-z0-9][A-Za-z0-9\\s&\\-\\.]+)"
+#   status: success
+#   priority: 2
+
+# Example: E-commerce platform
+# my_store:
+#   name: "My Store"
+#   sender_patterns:
+#     - "mystore.com"
+#   subject_patterns:
+#     - "Order confirmed.*₹([\\d,]+)"
+#     - "Payment received.*₹([\\d,]+)"
+#   amount_patterns:
+#     - "₹\\s*([\\d,]+(?:\\.\\d{2})?)"
+#   amount_source: subject
+#   merchant_from: fixed
+#   merchant_value: "My Store"
+#   status: success
+#   priority: 4
+
+# Example: Subscription service
+# my_subscription:
+#   name: "My Subscription"
+#   sender_patterns:
+#     - "billing.myservice.com"
+#   subject_patterns:
+#     - "Payment of ₹([\\d,]+)"
+#     - "Invoice.*₹([\\d,]+)"
+#   amount_patterns:
+#     - "₹\\s*([\\d,]+(?:\\.\\d{2})?)"
+#   amount_source: subject
+#   merchant_from: fixed
+#   merchant_value: "My Subscription Service"
+#   status_patterns:
+#     success: "successful|completed|paid"
+#     failed: "failed|declined|overdue"
+#   priority: 3

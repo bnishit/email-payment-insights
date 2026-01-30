@@ -1,0 +1,6 @@
+# Email Payment Insights - Dependencies
+#
+# Core functionality uses only Python standard library (no dependencies required)
+#
+# Optional dependencies:
+pyyaml>=6.0  # Only needed if using custom rules YAML files
