@@ -1,0 +1,53 @@
+# Email Payment Insights - AI Configuration
+#
+# Configure AI-powered features for smarter extraction and insights.
+# All AI features are optional and disabled by default.
+
+ai:
+  # Enable/disable AI features globally
+  enabled: false
+
+  # AI provider settings
+  provider: openrouter
+  api_key: ""  # Your OpenRouter API key (or set OPENROUTER_API_KEY env var)
+  model: anthropic/claude-3-haiku  # Fast and cost-effective for extraction
+
+  # Alternative models:
+  # - anthropic/claude-3.5-sonnet  # Better quality, higher cost
+  # - anthropic/claude-3-opus      # Best quality, highest cost
+  # - openai/gpt-4o-mini           # Fast alternative
+  # - google/gemini-flash-1.5      # Another fast option
+
+  # Which AI features to enable (when ai.enabled is true)
+  features:
+    # AI-powered payment amount/merchant extraction
+    # Falls back to regex if AI fails or returns invalid data
+    extraction: true
+
+    # AI-powered merchant categorization
+    # Better at categorizing new/unusual merchants
+    categorization: true
+
+    # AI-generated spending insights
+    # Produces natural language analysis of spending patterns
+    insights: true
+
+  # Behavior settings
+  fallback_to_regex: true  # Use regex parsing if AI fails
+  timeout: 30              # API timeout in seconds
+  max_retries: 2           # Retry failed API calls
+
+  # Cost control
+  max_tokens: 500          # Max response tokens for extraction
+  insights_max_tokens: 1000  # Max tokens for insights generation
+
+# Display settings
+display:
+  # Show confidence scores for AI-extracted data
+  show_confidence: true
+
+  # Add "AI-powered" badge to AI-extracted data
+  show_ai_badge: true
+
+  # Show both AI and regex results for comparison
+  debug_mode: false

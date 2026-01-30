@@ -1,9 +1,12 @@
 """
 Merchant categorization - maps merchants to spending categories.
+
+Supports both regex-based pattern matching and optional AI-powered
+categorization for better handling of new/unusual merchants.
 """
 
 import re
-from typing import Dict
+from typing import Dict, List, Optional
 
 # Category definitions with pattern matching
 CATEGORY_PATTERNS = {
@@ -107,38 +110,77 @@ CATEGORY_PATTERNS = {
 }
 
 
-def categorize_merchant(merchant: str) -> str:
+def categorize_merchant(merchant: str, ai_client=None) -> str:
     """
     Categorize a merchant into a spending category.
 
+    Uses regex pattern matching first, then falls back to AI
+    categorization if available and regex returns 'Other'.
+
     Args:
         merchant: Merchant name
+        ai_client: Optional OpenRouterClient for AI categorization
 
     Returns:
         Category name
     """
     merchant_lower = merchant.lower()
 
+    # Try regex patterns first
     for category, patterns in CATEGORY_PATTERNS.items():
         for pattern in patterns:
             if re.search(pattern, merchant_lower):
                 return category
 
+    # If regex returns 'Other' and AI is available, try AI
+    if ai_client:
+        try:
+            ai_category = ai_client.categorize_merchant(merchant)
+            if ai_category and ai_category != 'Other':
+                return ai_category
+        except Exception:
+            pass
+
     return 'Other'
 
 
-def categorize_payments(payments: list) -> list:
+def categorize_payments(payments: list, ai_client=None, use_ai: bool = False) -> list:
     """
     Add category field to each payment record.
 
     Args:
         payments: List of payment dicts
+        ai_client: Optional OpenRouterClient for AI categorization
+        use_ai: Whether to use AI for 'Other' categories
 
     Returns:
         Same list with 'category' field added to each payment
     """
+    # First pass: regex categorization
+    uncategorized_merchants = set()
     for payment in payments:
-        payment['category'] = categorize_merchant(payment.get('merchant', ''))
+        merchant = payment.get('merchant', '')
+        category = categorize_merchant(merchant)
+        payment['category'] = category
+        if category == 'Other' and merchant:
+            uncategorized_merchants.add(merchant)
+
+    # If AI is enabled and we have uncategorized merchants, batch categorize
+    if use_ai and ai_client and uncategorized_merchants:
+        try:
+            ai_categories = ai_client.categorize_merchants_batch(
+                list(uncategorized_merchants)
+            )
+            # Update payments with AI categories
+            for payment in payments:
+                if payment['category'] == 'Other':
+                    merchant = payment.get('merchant', '')
+                    if merchant in ai_categories:
+                        payment['category'] = ai_categories[merchant]
+                        payment['category_source'] = 'ai'
+        except Exception:
+            pass
+
     return payments
 
 

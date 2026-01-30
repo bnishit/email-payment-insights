@@ -1,16 +1,21 @@
 """
 HTML dashboard generation for payment insights.
+
+Generates an interactive HTML dashboard with charts and tables,
+optionally including an AI-powered analysis section.
 """
 
 import json
 from datetime import datetime
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 
 def generate_dashboard(
     payments: List[Dict[str, Any]],
     stats: Dict[str, Any],
-    output_path: str
+    output_path: str,
+    ai_insights: List[str] = None,
+    show_ai_badge: bool = False
 ) -> str:
     """
     Generate an interactive HTML dashboard.
@@ -19,11 +24,13 @@ def generate_dashboard(
         payments: List of payment dicts
         stats: Statistics dict from analyzer
         output_path: Path to write HTML file
+        ai_insights: Optional list of AI-generated insights
+        show_ai_badge: Whether to show AI badge on AI-extracted data
 
     Returns:
         Path to generated file
     """
-    html = _build_html(payments, stats)
+    html = _build_html(payments, stats, ai_insights, show_ai_badge)
 
     with open(output_path, 'w', encoding='utf-8') as f:
         f.write(html)
@@ -31,7 +38,12 @@ def generate_dashboard(
     return output_path
 
 
-def _build_html(payments: List[Dict], stats: Dict) -> str:
+def _build_html(
+    payments: List[Dict],
+    stats: Dict,
+    ai_insights: List[str] = None,
+    show_ai_badge: bool = False
+) -> str:
     """Build the complete HTML document."""
 
     # Prepare data for charts
@@ -58,8 +70,13 @@ def _build_html(payments: List[Dict], stats: Dict) -> str:
         comparison_html = _build_comparison_section(comparison)
         comparison_chart_js = _build_comparison_chart_js(comparison)
 
+    # AI insights section
+    ai_insights_html = ""
+    if ai_insights:
+        ai_insights_html = _build_ai_insights_section(ai_insights)
+
     # Build transaction table rows
-    table_rows = _build_table_rows(payments)
+    table_rows = _build_table_rows(payments, show_ai_badge)
 
     html = f'''<!DOCTYPE html>
 <html lang="en">
@@ -288,6 +305,62 @@ def _build_html(payments: List[Dict], stats: Dict) -> str:
             color: var(--text-secondary);
         }}
 
+        .ai-badge {{
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent));
+            color: white;
+            margin-left: 4px;
+            vertical-align: middle;
+        }}
+
+        .ai-insights-section {{
+            background: var(--bg-secondary);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 1px solid var(--accent-purple);
+        }}
+
+        .ai-insights-section h2 {{
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }}
+
+        .ai-insights-content {{
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 8px;
+        }}
+
+        .insights-list {{
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }}
+
+        .insights-list li {{
+            padding: 12px 0;
+            border-bottom: 1px solid var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.5;
+        }}
+
+        .insights-list li:last-child {{
+            border-bottom: none;
+        }}
+
+        .insights-list li::before {{
+            content: "💡";
+            margin-right: 10px;
+        }}
+
         .amount {{
             font-weight: 600;
             color: var(--accent);
@@ -394,6 +467,8 @@ def _build_html(payments: List[Dict], stats: Dict) -> str:
         </div>
 
         {comparison_html}
+
+        {ai_insights_html}
 
         <div class="charts-grid">
             <div class="chart-card">
@@ -624,7 +699,7 @@ def _build_html(payments: List[Dict], stats: Dict) -> str:
     return html
 
 
-def _build_table_rows(payments: List[Dict]) -> str:
+def _build_table_rows(payments: List[Dict], show_ai_badge: bool = False) -> str:
     """Build HTML table rows for transactions."""
     rows = []
     for p in payments:
@@ -637,17 +712,48 @@ def _build_table_rows(payments: List[Dict]) -> str:
             except Exception:
                 pass
 
+        # Add AI badge if this was AI-extracted
+        source = p.get('source', 'Unknown')
+        if show_ai_badge and p.get('extraction_method') == 'ai':
+            source = f'{source} <span class="ai-badge">AI</span>'
+
+        # Add AI badge for AI-categorized
+        category = p.get('category', 'Other')
+        if show_ai_badge and p.get('category_source') == 'ai':
+            category = f'{category} <span class="ai-badge">AI</span>'
+
         rows.append(f'''
             <tr>
                 <td>{date_str}</td>
-                <td><span class="source-badge">{p.get('source', 'Unknown')}</span></td>
+                <td><span class="source-badge">{source}</span></td>
                 <td>{p.get('merchant', 'Unknown')}</td>
-                <td>{p.get('category', 'Other')}</td>
+                <td>{category}</td>
                 <td class="amount">₹{p.get('amount', 0):,.2f}</td>
                 <td class="{status_class}">{p.get('status', 'unknown').title()}</td>
             </tr>''')
 
     return '\n'.join(rows)
+
+
+def _build_ai_insights_section(insights: List[str]) -> str:
+    """Build AI insights section HTML."""
+    if not insights:
+        return ""
+
+    insight_items = '\n'.join(
+        f'<li>{insight}</li>'
+        for insight in insights
+    )
+
+    return f'''
+        <div class="ai-insights-section">
+            <h2><span class="ai-badge">AI</span> AI-Powered Analysis</h2>
+            <div class="ai-insights-content">
+                <ul class="insights-list">
+                    {insight_items}
+                </ul>
+            </div>
+        </div>'''
 
 
 def _build_merchant_list(merchants: List[Dict]) -> str:

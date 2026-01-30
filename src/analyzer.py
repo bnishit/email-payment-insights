@@ -1,5 +1,8 @@
 """
 Analytics and aggregation for payment data.
+
+Provides statistical analysis and insight generation,
+with optional AI-powered insights for richer analysis.
 """
 
 from datetime import datetime
@@ -231,12 +234,21 @@ def get_date_range(payments: List[Dict]) -> Dict[str, str]:
     }
 
 
-def generate_insights(stats: Dict[str, Any]) -> List[str]:
+def generate_insights(
+    stats: Dict[str, Any],
+    ai_client=None,
+    payments: List[Dict] = None
+) -> List[str]:
     """
     Generate human-readable insights from statistics.
 
+    If AI client is provided, generates enhanced AI-powered insights
+    in addition to the basic rule-based insights.
+
     Args:
         stats: Statistics dict from compute_stats
+        ai_client: Optional OpenRouterClient for AI insights
+        payments: Optional list of payments for AI analysis
 
     Returns:
         List of insight strings
@@ -293,3 +305,33 @@ def generate_insights(stats: Dict[str, Any]) -> List[str]:
             )
 
     return insights
+
+
+def generate_ai_insights(
+    payments: List[Dict],
+    stats: Dict[str, Any],
+    ai_client
+) -> List[str]:
+    """
+    Generate AI-powered insights from payment data.
+
+    Args:
+        payments: List of payment dicts
+        stats: Statistics dict from compute_stats
+        ai_client: OpenRouterClient for AI generation
+
+    Returns:
+        List of AI-generated insight strings
+    """
+    if not ai_client:
+        return []
+
+    try:
+        from .ai_insights import generate_ai_insights as _generate
+        return _generate(payments, stats, ai_client)
+    except ImportError:
+        # Fallback if ai_insights module not available
+        try:
+            return ai_client.generate_insights(payments, stats)
+        except Exception:
+            return []

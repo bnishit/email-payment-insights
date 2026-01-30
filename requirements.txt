@@ -3,4 +3,5 @@
 # Core functionality uses only Python standard library (no dependencies required)
 #
 # Optional dependencies:
-pyyaml>=6.0  # Only needed if using custom rules YAML files
+pyyaml>=6.0     # For custom rules YAML files and settings
+requests>=2.28  # For AI features (OpenRouter API calls)
